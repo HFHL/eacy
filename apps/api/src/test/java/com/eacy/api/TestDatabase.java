@@ -18,9 +18,16 @@ public final class TestDatabase {
     }
 
     public static ConfigurableApplicationContext application(String url, WebApplicationType type) {
+        return application(url, type, "", "", "");
+    }
+
+    public static ConfigurableApplicationContext application(String url, WebApplicationType type,
+                                                              String issuer, String audience, String publicKey) {
         // Hikari binds after the primary DataSource. Pin both as well as Flyway to the test cluster.
         return new SpringApplicationBuilder(EacyApplication.class).web(type)
                 .run("--server.port=0", "--server.address=127.0.0.1",
+                        "--eacy.auth.issuer=" + issuer, "--eacy.auth.audience=" + audience,
+                        "--eacy.auth.public-key=" + publicKey,
                         "--spring.datasource.url=" + url, "--spring.datasource.username=postgres",
                         "--spring.datasource.password=", "--spring.datasource.hikari.connection-timeout=1000",
                         "--spring.datasource.hikari.jdbc-url=" + url,
