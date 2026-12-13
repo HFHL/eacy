@@ -10,6 +10,31 @@ const evidenceFields = new Map([
 const header = '| 编号 | 交付结果 | 依赖 | 状态 | 负责人 | 下一步或阻塞原因 |'
 const present = value => value && value !== '-'
 
+function checkCases(tasks, cases) {
+  const seen = new Set()
+  for (const block of cases.split(/^##[ \t]+/m).slice(1)) {
+    const [title, ...lines] = block.split(/\r?\n/)
+    const id = title.trim()
+    if (!id.startsWith('EA-')) continue
+    if (seen.has(id)) throw Error(id + ' 需唯一的验收标题')
+    if (!tasks.has(id)) throw Error('看板缺少验收任务 ' + id)
+    if (!present(lines.join('\n').trim())) throw Error(id + ' 缺验收正文')
+    seen.add(id)
+  }
+  for (const id of tasks.keys()) if (!seen.has(id)) throw Error(id + ' 缺验收场景')
+}
+
+function validEvidence(field, value) {
+  const filled = part => present(part) && !['待填写', '未执行', '未审查', '未验收'].includes(part)
+  if (!filled(value)) return false
+  if (field !== '用户验收') return true
+  const parts = value.split('|').map(part => part.trim())
+  if (parts.length !== 4 || !parts.every(filled)) return false
+  const date = parts[0]
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date))
+    && new Date(date).toISOString().slice(0,10) === date
+}
+
 export function summarize(board, cases, readRecord) {
   const tasks = new Map()
   const lines = board.trim().split(/\r?\n/).map(line => line.trim())
@@ -23,12 +48,11 @@ export function summarize(board, cases, readRecord) {
     if (tasks.has(id)) throw Error('编号重复 ' + id)
     if (state !== '待办' && !present(owner)) throw Error(id + ' 缺负责人')
     if (state !== '已验收' && !present(next)) throw Error(id + ' 缺下一步或阻塞原因')
-    const matches = cases.split(/\r?\n/).filter(line => line.trim() === '## ' + id)
-    if (matches.length !== 1) throw Error(id + ' 需唯一的验收标题')
     const dependencies = deps === '-' ? [] : deps.split(',').map(d => d.trim())
     tasks.set(id, { id, title, dependencies, state, owner, next })
   }
   if (!tasks.size) throw Error('看板为空')
+  checkCases(tasks, cases)
 
   const visiting = new Set(), visited = new Set()
   function visit(id) {
@@ -54,11 +78,13 @@ export function summarize(board, cases, readRecord) {
     if (state !== '阻塞' && !ready) throw Error(id + ' 依赖未验收')
     const fields = evidenceFields.get(state)
     if (fields) {
-      const record = readRecord(id) || ''
+      const record = (readRecord(id) || '').split(/\r?\n/).map(line => line.trim())
       for (const field of fields) {
-        const entries = record.split(/\r?\n/).filter(line => line.startsWith(field + '：'))
-        if (entries.length !== 1 || !new RegExp('^' + field + '：通过[ \\t]+\\S').test(entries[0])) {
-          throw Error(id + ' 需在 docs/records/' + id + '.md 记录唯一的 ' + field + '：通过 依据')
+        const entries = record.filter(line => line.startsWith(field + '：'))
+        const prefix = field + '：通过 '
+        if (entries.length !== 1 || !entries[0].startsWith(prefix)
+            || !validEvidence(field, entries[0].slice(prefix.length).trim())) {
+          throw Error(id + ' 的 ' + field + ' 缺失、重复或格式错误，请按 docs/records/TEMPLATE.md 填写')
         }
       }
     }
