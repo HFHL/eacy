@@ -3,6 +3,7 @@ package com.eacy.api.runs;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.IllegalTransactionStateException;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
@@ -86,14 +87,38 @@ public class RunStore {
     }
 
     public Snapshot advance(RunScope scope, UUID id, long expectedVersion, RunStatus next) {
-        Snapshot current = snapshot(scope, id);
-        if (current.version() != expectedVersion || !current.status().allows(next)) {
+        Snapshot current = lock(scope, id);
+        if (current.version() != expectedVersion || jdbc.sql("""
+                select exists(select 1 from eacy.run_step where run_id = ?)
+                """).param(id).query(Boolean.class).single()) {
             throw new Conflict();
         }
-        return append(id, expectedVersion + 1, next);
+        return advanceLocked(current, next);
     }
 
-    // The primary key arbitrates concurrent writers that observed the same version.
+    // Serialize legacy transitions with plan attachment and execution. Read the event in a
+    // separate statement after the lock, so READ COMMITTED sees the preceding writer.
+    Snapshot lock(RunScope scope, UUID id) {
+        // An outer transaction can override the Spring default. A fixed snapshot would hide a
+        // plan or cancellation committed before this lock was acquired on the unchanged run row.
+        if (!"read committed".equals(jdbc.sql("show transaction_isolation").query(String.class).single())) {
+            throw new IllegalTransactionStateException("Run transitions require READ COMMITTED");
+        }
+        scoped(scope, "select id from eacy.task_run where id = :id and " + SCOPE + " for update")
+                .param("id", id).query(UUID.class).optional().orElseThrow(NotFound::new);
+        return currentLocked(id);
+    }
+
+    Snapshot currentLocked(UUID id) {
+        return jdbc.sql("select * from eacy.task_event where run_id = ? order by version desc limit 1")
+                .param(id).query(EVENT).single();
+    }
+
+    Snapshot advanceLocked(Snapshot current, RunStatus next) {
+        if (!current.status().allows(next)) throw new Conflict();
+        return append(current.id(), current.version() + 1, next);
+    }
+
     private Snapshot append(UUID id, long version, RunStatus status) {
         return jdbc.sql("""
                 insert into eacy.task_event (run_id, version, status) values (?, ?, ?)

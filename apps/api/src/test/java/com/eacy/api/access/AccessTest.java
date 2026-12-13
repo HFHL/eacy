@@ -313,7 +313,7 @@ class AccessTest {
         admin.execute("create database restore_access template before_access");
         for (var name : List.of("before_access", "restore_access")) {
             var database = db.getDatabase("postgres", name);
-            var result = Flyway.configure().dataSource(database).defaultSchema("eacy").load().migrate();
+            var result = Flyway.configure().dataSource(database).defaultSchema("eacy").target("2").load().migrate();
             assertThat(result.migrationsExecuted).isEqualTo(1);
             var migrated = new JdbcTemplate(database);
             assertThat(migrated.queryForObject("select status from eacy.task_event where run_id = ?",

@@ -26,6 +26,7 @@ public final class TestDatabase {
         // Hikari binds after the primary DataSource. Pin both as well as Flyway to the test cluster.
         return new SpringApplicationBuilder(EacyApplication.class).web(type)
                 .run("--server.port=0", "--server.address=127.0.0.1",
+                        "--eacy.worker.lease-seconds=6", "--eacy.worker.timeout-seconds=900",
                         "--eacy.auth.issuer=" + issuer, "--eacy.auth.audience=" + audience,
                         "--eacy.auth.public-key=" + publicKey,
                         "--spring.datasource.url=" + url, "--spring.datasource.username=postgres",
