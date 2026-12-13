@@ -46,6 +46,6 @@
 | 待验收 | 独立审查完成、阻断问题已修复且复验通过，列出用户最短复现步骤 |
 | 已验收 | 用户对明确版本或差异作出通过决定，记录日期、决定人和依据。仅编码完成、测试通过、审查通过或推送均不能代替用户决定 |
 
-业务变更后按实际模块运行测试。仓库管理检查使用 `node --test scripts/progress.test.mjs`、`node scripts/progress.mjs`、`git diff --check` 和 `git diff --cached --check`。后端验证命令见[后端说明](apps/api/README.md)。运行 `make verify` 可检查后端和看板，不能将其视为完整产品联调或声明未经验证的测试结果。
+业务变更后按实际模块运行测试。仓库管理检查使用 `node --test scripts/progress.test.mjs`、`node scripts/progress.mjs`、`git diff --check` 和 `git diff --cached --check`。后端验证命令见[后端说明](apps/api/README.md)。网关验证见[模型网关说明](apps/agent/README.md)。运行 `make verify` 可检查后端、模型网关和看板，不能将其视为完整产品联调或声明未经验证的测试结果。
 
 最终报告给出“编号与交付结果、如何检验、实测通过与失败、审查及复验、风险与未验证项、当前状态和下一步”。明确区分本地修改、提交、远端推送、合并和发布。

@@ -1,0 +1,14 @@
+{
+  "name": "eacy",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build:gateway": "tsc -p tsconfig.gateway.json",
+    "test:gateway": "npm run build:gateway && node --test dist/gateway/tests/gateway/egress.test.js"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "typescript": "5.9.3"
+  }
+}
