@@ -2,19 +2,29 @@
 
 医生上传一次病历，按课题规则生成研究表，逐项查验原始证据，并在随访后更新受影响的记录。原件与病历衍生内容留在院内，默认院内推理。研究者使用对话发起工作，通过操作面板完成关键决定。
 
-**仓库阶段**　当前交付为开发文档、协作规则和进度检查工具。没有打包旧版 EDC 源码、HTML 原型或患者资料。产品任务的实时状态以[看板](docs/PROGRESS.md)为准。
+**仓库阶段**　已建立独立后端和进度检查工具，尚无可操作的前端。没有打包旧版 EDC 源码、HTML 原型或患者资料。产品任务的实时状态以[看板](docs/PROGRESS.md)为准。
 
 ## 从这里开始
 
 | 想完成什么 | 入口 |
 |---|---|
 | 我想看进度、当前阻塞和下一步 | [交付看板](docs/PROGRESS.md) |
-| 我想自己验一遍 | [15 项验收场景和固定样本](docs/ACCEPTANCE.md) |
+| 我想自己验一遍 | [验收场景和固定样本](docs/ACCEPTANCE.md) |
 | 我想交给 Codex、Pi 或 Hermes 开发 | [通用开发规则](AGENTS.md) · [执行计划](docs/superpowers/plans/2026-12-13-eacy-delivery.md) |
 | 我想理解医生的实际工作 | [产品设计](docs/superpowers/specs/2026-12-12-eacy-product-design.md) |
 | 我想检查 Agent、工具和数据边界 | [架构与模型接入](docs/superpowers/specs/2026-12-13-eacy-agent-architecture.md) |
 | 我想了解已有实现和风险 | [本地基线与历史测试](docs/BASELINE.md) |
 | 我要记录结果或发起审查 | [交付记录模板](docs/records/TEMPLATE.md) · [PR 模板](.github/pull_request_template.md) |
+
+## 独立验证后端
+
+使用 JDK 21 和 Maven 3.9，在仓库根目录以非 root 用户执行。默认测试环境为 Linux x86-64，使用临时 PostgreSQL 17 进程，不需要 Docker、现有数据库或患者资料。首次运行会从 Maven Central 下载依赖。
+
+```sh
+mvn -f apps/api/pom.xml clean verify
+```
+
+构建生成 `apps/api/target/eacy-api-0.1.0-SNAPSHOT.jar`。安装 Make 和 Node.js 22+ 后也可执行 `make verify` 同时检查后端和看板。其他平台、启动方法和任务接口见[后端说明](apps/api/README.md)。
 
 ## 一条命令看进度
 
@@ -26,7 +36,7 @@ node scripts/progress.mjs
 
 输出已验收数量、可开始的任务、开发中事项、等待审查或验收的事项和阻塞原因。看板格式错误、依赖循环、缺少验收场景或结论行时退出码为 1。此命令只读，不访问网络。它能检查记录的结构，无法鉴定人工结论真伪，也不会执行产品测试。
 
-修改进度工具后运行 `node --test scripts/progress.test.mjs`。增加任务时，在看板末尾添加一行，并在验收手册中增加同编号的独立二级标题，例如 `## EA-16`。表格单元格内不用竖线。负责人和依赖空值均写 `-`。
+修改进度工具后运行 `node --test scripts/progress.test.mjs`。增加任务时，在看板末尾添加一行，并在验收手册中增加同编号的独立二级标题，例如 `## EA-17`。表格单元格内不用竖线。负责人和依赖空值均写 `-`。
 
 ## 高频使用的四条指令
 
@@ -50,4 +60,4 @@ node scripts/progress.mjs
 
 ## 第一轮应看到什么
 
-先完成 EA-01。目标是从干净克隆启动明确标注的合成演示，刷新后仍定位到 P-017。正式服务未配置时显示不可用。随后验证院内路由和任务恢复。首个有业务价值的演示是从 Excel 试填五例，点击 9.6 能定位检验单 B 的证据行。
+工作台的首项验收是 EA-01。目标是从干净克隆启动明确标注的合成演示，刷新后仍定位到 P-017。正式服务未配置时显示不可用。随后验证院内路由和任务恢复。首个有业务价值的演示是从 Excel 试填五例，点击 9.6 能定位检验单 B 的证据行。
